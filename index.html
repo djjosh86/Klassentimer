@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Klassen-Timer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.6rem;
+      letter-spacing: 0.08em;
+      margin-bottom: 20px;
+      color: #e0e0ff;
+      text-transform: uppercase;
+    }
+
+    /* ── Toolbar ── */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 0 0 28px;
+      background: #16213e;
+      border-radius: 14px;
+      padding: 14px 18px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar-label {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.5);
+      white-space: nowrap;
+    }
+
+    .toolbar-sep {
+      width: 1px;
+      height: 32px;
+      background: rgba(255,255,255,0.1);
+    }
+
+    .tb-input {
+      width: 48px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 6px 4px;
+      outline: none;
+    }
+    .tb-input:focus { border-color: rgba(255,255,255,0.4); }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn-green  { background: rgba(255,255,255,0.12); color: #eee; }
+    .btn-yellow { background: rgba(255,255,255,0.12); color: #eee; }
+    .btn-ghost  { background: rgba(255,255,255,0.12); color: #eee; }
+    .btn-blue   { background: rgba(255,255,255,0.12); color: #eee; }
+    .btn-red    { background: rgba(255,255,255,0.12); color: #eee; }
+    .btn:hover  { background: rgba(255,255,255,0.2) !important; }
+
+    #profileName {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.85rem;
+      padding: 6px 10px;
+      outline: none;
+      width: 140px;
+    }
+    #profileName:focus { border-color: rgba(255,255,255,0.4); }
+
+    #profileSelect {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.85rem;
+      padding: 6px 8px;
+      outline: none;
+      cursor: pointer;
+      max-width: 160px;
+    }
+    #profileSelect option { background: #16213e; }
+
+    /* ── Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 24px;
+    }
+
+    /* ── Timer Card ── */
+    .timer-card {
+      position: relative;
+      background: #16213e;
+      border-radius: 16px;
+      padding: 20px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+
+    .timer-card.finished .disc-wrap,
+    .timer-card.finished .controls,
+    .timer-card.finished .time-display,
+    .timer-card.finished .time-input-row,
+    .timer-card.finished .color-row {
+      display: none !important;
+    }
+
+    .timer-card.finished {
+      justify-content: center;
+      min-height: 80px;
+      background: #0f3460;
+    }
+
+    .timer-card.finished .name-input {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #a8daff;
+      text-align: center;
+      border: none;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    /* ── Name ── */
+    .name-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid rgba(255,255,255,0.15);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: center;
+      padding: 4px 2px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .name-input:focus { border-color: rgba(255,255,255,0.5); }
+    .name-input::placeholder { color: rgba(255,255,255,0.3); }
+
+    /* ── Disc ── */
+    .disc-wrap {
+      position: relative;
+      width: 140px;
+      height: 140px;
+    }
+
+    .disc {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      transform: rotate(-90deg);
+    }
+
+    .disc-inner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: #16213e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .time-display {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Color row ── */
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .color-row label {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.4);
+    }
+
+    .color-picker {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      padding: 0;
+      cursor: pointer;
+      background: none;
+      overflow: hidden;
+    }
+    .color-picker::-webkit-color-swatch-wrapper { padding: 0; }
+    .color-picker::-webkit-color-swatch { border: none; border-radius: 50%; }
+
+    /* ── Time input row ── */
+    .time-input-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.85rem;
+    }
+
+    .time-input-row input {
+      width: 44px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 6px;
+      color: #fff;
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 4px 2px;
+      outline: none;
+    }
+    .time-input-row input:focus { border-color: rgba(255,255,255,0.4); }
+    .time-input-row span { color: rgba(255,255,255,0.4); }
+
+    /* ── Controls ── */
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-start  { background: #4ade80; color: #0a1a0a; }
+    .btn-pause  { background: #fbbf24; color: #1a1000; }
+    .btn-reset  { background: rgba(255,255,255,0.12); color: #eee; }
+
+    /* ── Delete button (top-right of card) ── */
+    .btn-delete {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.1);
+      color: rgba(255,255,255,0.5);
+      font-size: 0.85rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn-delete:hover { background: #f87171; color: #fff; }
+  </style>
+</head>
+<body>
+
+<h1>⏱ Klassen-Timer</h1>
+
+<!-- ── Toolbar ── -->
+<div class="toolbar">
+
+  <div class="toolbar-group">
+    <span class="toolbar-label">Alle Timer:</span>
+    <input id="allMin" class="tb-input" type="number" min="0" max="99" value="5" title="Minuten">
+    <span style="color:rgba(255,255,255,0.4)">:</span>
+    <input id="allSec" class="tb-input" type="number" min="0" max="59" value="0" title="Sekunden">
+    <button class="btn btn-blue"   onclick="setAllTimers()">Alle setzen</button>
+    <button class="btn btn-green"  onclick="startAllTimers()">Alle starten</button>
+    <button class="btn btn-yellow" onclick="pauseAllTimers()">Alle pausieren</button>
+    <button class="btn btn-ghost"  onclick="resetAllTimers()">Alle reset</button>
+  </div>
+
+  <div class="toolbar-sep"></div>
+
+  <div class="toolbar-group">
+    <button class="btn btn-green" onclick="addTimer()">+ Timer hinzufügen</button>
+  </div>
+
+  <div class="toolbar-sep"></div>
+
+  <div class="toolbar-group">
+    <span class="toolbar-label">Profile:</span>
+    <input id="profileName" type="text" placeholder="Profilname…">
+    <button class="btn btn-blue" onclick="saveProfile()">Speichern</button>
+    <select id="profileSelect" onchange="loadProfile(this.value)">
+      <option value="">— Profil laden —</option>
+    </select>
+    <button class="btn btn-red" onclick="deleteProfile()">Löschen</button>
+  </div>
+
+  <div class="toolbar-sep"></div>
+
+  <div class="toolbar-group">
+    <span class="toolbar-label">Datei:</span>
+    <button class="btn btn-ghost" onclick="exportProfiles()">Exportieren</button>
+    <label class="btn btn-ghost" style="cursor:pointer;">
+      Importieren
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importProfiles(this)">
+    </label>
+  </div>
+
+</div>
+
+<div class="grid" id="grid"></div>
+
+<script>
+  const DEFAULT_COLORS = [
+    '#f87171','#fb923c','#fbbf24','#a3e635',
+    '#34d399','#22d3ee','#60a5fa','#a78bfa',
+    '#f472b6','#e879f9',
+  ];
+
+  let colorCounter = 0;
+  function nextColor() {
+    return DEFAULT_COLORS[colorCounter++ % DEFAULT_COLORS.length];
+  }
+
+  function darken(hex, amount = 0.35) {
+    const r = Math.round(parseInt(hex.slice(1,3),16) * amount);
+    const g = Math.round(parseInt(hex.slice(3,5),16) * amount);
+    const b = Math.round(parseInt(hex.slice(5,7),16) * amount);
+    return `rgb(${r},${g},${b})`;
+  }
+
+  const timers = [];
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function formatTime(s) { return `${pad(Math.floor(s/60))}:${pad(s%60)}`; }
+
+  function updateDisc(t) {
+    const progress = t.totalSeconds > 0 ? t.remaining / t.totalSeconds : 0;
+    t.discEl.style.background =
+      `conic-gradient(${t.color} ${progress*360}deg, ${darken(t.color)} 0deg)`;
+    t.timeDisplayEl.textContent = formatTime(Math.ceil(t.remaining));
+    t.timeDisplayEl.style.color = t.color;
+  }
+
+  let tickRunning = false;
+  function startLoop() {
+    if (!tickRunning) { tickRunning = true; requestAnimationFrame(tick); }
+  }
+  function tick() {
+    const now = performance.now();
+    let anyRunning = false;
+    for (const t of timers) {
+      if (!t.running) continue;
+      anyRunning = true;
+      t.remaining -= (now - t.lastTick) / 1000;
+      t.lastTick = now;
+      if (t.remaining <= 0) {
+        t.remaining = 0; t.running = false;
+        updateDisc(t);
+        t.card.classList.add('finished');
+      } else { updateDisc(t); }
+    }
+    if (anyRunning) requestAnimationFrame(tick);
+    else tickRunning = false;
+  }
+
+  /* ── Global actions ── */
+  function setAllTimers() {
+    const m = Math.max(0, parseInt(document.getElementById('allMin').value)||0);
+    const s = Math.max(0, Math.min(59, parseInt(document.getElementById('allSec').value)||0));
+    const total = m*60+s; if (!total) return;
+    for (const t of timers) {
+      if (t.running) continue;
+      t.minInput.value=m; t.secInput.value=pad(s);
+      t.totalSeconds=total; t.remaining=total;
+      t.card.classList.remove('finished');
+      t.btnPause.style.display='none'; t.btnStart.style.display='';
+      t.minInput.disabled=false; t.secInput.disabled=false;
+      updateDisc(t);
+    }
+  }
+  function startAllTimers() {
+    for (const t of timers) {
+      if (t.running||t.remaining<=0) continue;
+      t.card.classList.remove('finished');
+      t.running=true; t.lastTick=performance.now();
+      t.btnStart.style.display='none'; t.btnPause.style.display='';
+      t.minInput.disabled=true; t.secInput.disabled=true;
+    }
+    startLoop();
+  }
+  function pauseAllTimers() {
+    for (const t of timers) {
+      if (!t.running) continue;
+      t.running=false; t.btnPause.style.display='none'; t.btnStart.style.display='';
+    }
+  }
+  function resetAllTimers() {
+    for (const t of timers) {
+      t.running=false; t.card.classList.remove('finished');
+      const total=(parseInt(t.minInput.value)||0)*60+(parseInt(t.secInput.value)||0)||300;
+      t.totalSeconds=total; t.remaining=total;
+      t.btnPause.style.display='none'; t.btnStart.style.display='';
+      t.minInput.disabled=false; t.secInput.disabled=false;
+      updateDisc(t);
+    }
+  }
+
+  /* ── Profiles ── */
+  function getProfiles() {
+    try { return JSON.parse(localStorage.getItem('kt_profiles')||'{}'); } catch { return {}; }
+  }
+  function saveProfiles(o) { localStorage.setItem('kt_profiles', JSON.stringify(o)); }
+  function renderProfileSelect(sel) {
+    const el = document.getElementById('profileSelect');
+    const p = getProfiles();
+    el.innerHTML = '<option value="">— Profil laden —</option>';
+    for (const n of Object.keys(p)) {
+      const o = document.createElement('option');
+      o.value=n; o.textContent=n; if(n===sel) o.selected=true;
+      el.appendChild(o);
+    }
+  }
+  function saveProfile() {
+    const name = document.getElementById('profileName').value.trim();
+    if (!name) { alert('Bitte einen Profilnamen eingeben.'); return; }
+    const data = timers.map(t => ({
+      name: t.nameInput.value, color: t.color,
+      min: parseInt(t.minInput.value)||0, sec: parseInt(t.secInput.value)||0,
+    }));
+    const p = getProfiles(); p[name]=data; saveProfiles(p); renderProfileSelect(name);
+  }
+  function loadProfile(name) {
+    if (!name) return;
+    const data = getProfiles()[name]; if (!data) return;
+    while (timers.length > data.length) removeTimer(timers[timers.length-1], false);
+    while (timers.length < data.length) addTimer();
+    data.forEach((d,i) => {
+      const t = timers[i]; if (!t||t.running) return;
+      t.nameInput.value = d.name||'';
+      t.minInput.value = d.min??5; t.secInput.value = pad(d.sec??0);
+      t.color = d.color||DEFAULT_COLORS[i%DEFAULT_COLORS.length];
+      t.colorPicker.value = t.color;
+      const total=(d.min||0)*60+(d.sec||0)||300;
+      t.totalSeconds=total; t.remaining=total;
+      t.card.classList.remove('finished');
+      t.btnPause.style.display='none'; t.btnStart.style.display='';
+      t.minInput.disabled=false; t.secInput.disabled=false;
+      updateDisc(t);
+    });
+    document.getElementById('profileName').value = name;
+  }
+  function deleteProfile() {
+    const sel = document.getElementById('profileSelect');
+    const name = sel.value; if (!name) return;
+    if (!confirm(`Profil "${name}" wirklich löschen?`)) return;
+    const p = getProfiles(); delete p[name]; saveProfiles(p);
+    renderProfileSelect(''); document.getElementById('profileName').value='';
+  }
+  function exportProfiles() {
+    const p = getProfiles();
+    if (!Object.keys(p).length) { alert('Keine gespeicherten Profile vorhanden.'); return; }
+    const blob = new Blob([JSON.stringify(p,null,2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download='klassen-timer-profile.json'; a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  function importProfiles(input) {
+    const file = input.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (typeof imported!=='object'||Array.isArray(imported)) throw 0;
+        const existing = getProfiles();
+        const conflicts = Object.keys(imported).filter(k=>existing[k]);
+        if (conflicts.length && !confirm(`Folgende Profile existieren bereits:\n${conflicts.join(', ')}\n\nÜberschreiben?`))
+          conflicts.forEach(k=>delete imported[k]);
+        Object.assign(existing, imported); saveProfiles(existing); renderProfileSelect('');
+        alert(`${Object.keys(imported).length} Profil(e) importiert.`);
+      } catch { alert('Ungültige Datei.'); }
+      input.value='';
+    };
+    reader.readAsText(file);
+  }
+
+  /* ── Remove / Add ── */
+  function removeTimer(t, ask=true) {
+    if (ask && t.running && !confirm('Dieser Timer läuft gerade. Trotzdem löschen?')) return;
+    t.running=false; t.card.remove();
+    timers.splice(timers.indexOf(t), 1);
+  }
+  function addTimer(opts={}) {
+    const card = buildTimer(opts);
+    document.getElementById('grid').appendChild(card);
+    card.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  }
+
+  /* ── Build timer ── */
+  function buildTimer(opts={}) {
+    const color = opts.color || nextColor();
+    const timerNum = timers.length + 1;
+
+    const card = document.createElement('div');
+    card.className = 'timer-card';
+
+    const btnDelete = document.createElement('button');
+    btnDelete.className='btn-delete'; btnDelete.title='Timer löschen'; btnDelete.textContent='×';
+
+    const nameInput = document.createElement('input');
+    nameInput.className='name-input'; nameInput.placeholder=`Schüler ${timerNum}`; nameInput.type='text';
+
+    const discWrap = document.createElement('div'); discWrap.className='disc-wrap';
+    const disc = document.createElement('div'); disc.className='disc';
+    const discInner = document.createElement('div'); discInner.className='disc-inner';
+    const timeDisplay = document.createElement('span'); timeDisplay.className='time-display';
+    discInner.appendChild(timeDisplay); discWrap.appendChild(disc); discWrap.appendChild(discInner);
+
+    const colorRow = document.createElement('div'); colorRow.className='color-row';
+    const colorLabel = document.createElement('label'); colorLabel.textContent='Farbe:';
+    const colorPicker = document.createElement('input');
+    colorPicker.type='color'; colorPicker.className='color-picker'; colorPicker.value=color;
+    colorRow.appendChild(colorLabel); colorRow.appendChild(colorPicker);
+
+    const timeRow = document.createElement('div'); timeRow.className='time-input-row';
+    const minInput = document.createElement('input');
+    minInput.type='number'; minInput.min=0; minInput.max=99; minInput.value=opts.min??5;
+    const sep = document.createElement('span'); sep.textContent=':';
+    const secInput = document.createElement('input');
+    secInput.type='number'; secInput.min=0; secInput.max=59; secInput.value=opts.sec??0;
+    timeRow.appendChild(minInput); timeRow.appendChild(sep); timeRow.appendChild(secInput);
+
+    const controls = document.createElement('div'); controls.className='controls';
+    const btnStart = document.createElement('button');
+    btnStart.className='btn btn-start'; btnStart.textContent='Start';
+    const btnPause = document.createElement('button');
+    btnPause.className='btn btn-pause'; btnPause.textContent='Pause'; btnPause.style.display='none';
+    const btnReset = document.createElement('button');
+    btnReset.className='btn btn-reset'; btnReset.textContent='Reset';
+    controls.appendChild(btnStart); controls.appendChild(btnPause); controls.appendChild(btnReset);
+
+    card.appendChild(btnDelete);
+    card.appendChild(nameInput);
+    card.appendChild(discWrap);
+    card.appendChild(colorRow);
+    card.appendChild(timeRow);
+    card.appendChild(controls);
+
+    const initSec = (opts.min??5)*60+(opts.sec??0)||300;
+    const t = {
+      card, discEl:disc, timeDisplayEl:timeDisplay,
+      nameInput, minInput, secInput, colorPicker, btnStart, btnPause,
+      color, totalSeconds:initSec, remaining:initSec, running:false, lastTick:0,
+    };
+
+    function getInputSec() {
+      return (Math.max(0,parseInt(minInput.value)||0))*60
+           + Math.max(0,Math.min(59,parseInt(secInput.value)||0));
+    }
+
+    btnDelete.addEventListener('click', () => removeTimer(t));
+    colorPicker.addEventListener('input', () => { t.color=colorPicker.value; updateDisc(t); });
+    btnStart.addEventListener('click', () => {
+      if (t.remaining<=0) return;
+      t.running=true; t.lastTick=performance.now();
+      btnStart.style.display='none'; btnPause.style.display='';
+      minInput.disabled=true; secInput.disabled=true;
+      startLoop();
+    });
+    btnPause.addEventListener('click', () => {
+      t.running=false; btnPause.style.display='none'; btnStart.style.display='';
+    });
+    btnReset.addEventListener('click', () => {
+      t.running=false; card.classList.remove('finished');
+      const total=getInputSec()||300;
+      t.totalSeconds=total; t.remaining=total;
+      btnPause.style.display='none'; btnStart.style.display='';
+      minInput.disabled=false; secInput.disabled=false;
+      updateDisc(t);
+    });
+    [minInput,secInput].forEach(inp => inp.addEventListener('input', () => {
+      if (!t.running) { const s=getInputSec(); t.totalSeconds=s; t.remaining=s; updateDisc(t); }
+    }));
+
+    updateDisc(t);
+    timers.push(t);
+    return card;
+  }
+
+  for (let i=0; i<10; i++) addTimer();
+  renderProfileSelect('');
+</script>
+</body>
+</html>
